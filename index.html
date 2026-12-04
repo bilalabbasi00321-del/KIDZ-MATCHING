@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kidz Match - Animal Game</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#74ebd5,#acb6e5);min-height:100vh;text-align:center;color:#26324b;padding:18px}
+h1{font-size:34px;margin:12px 0 5px}
+.sub{margin:5px 0 18px}
+.panel{max-width:520px;margin:auto;background:#ffffffdc;border-radius:24px;padding:18px;box-shadow:0 8px 25px #30406030}
+.stats{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;margin:12px 0}
+.stat{background:#fff;border-radius:14px;padding:10px 15px;font-weight:bold}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px auto}
+.card{border:0;border-radius:16px;background:#5578e8;color:white;min-height:83px;font-size:35px;box-shadow:0 4px 0 #354da5;cursor:pointer;transition:transform .15s}
+.card:active{transform:scale(.94)}
+.card.open,.card.matched{background:white;color:#26324b;box-shadow:0 3px 0 #ccd3e3}
+.card.matched{background:#c8f7d4;cursor:default}
+button.action{border:0;border-radius:14px;padding:13px 19px;margin:5px;background:#ffb84d;color:#382b12;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+#message{font-size:18px;font-weight:bold;min-height:28px;margin:10px}
+.small{font-size:13px;color:#58647a}
+</style>
+</head>
+<body>
+<h1>🐾 Kidz Match 🐾</h1>
+<p class="sub">Find the matching animal pairs!</p>
+<div class="panel">
+ <div class="stats">
+  <div class="stat">🏆 Score: <span id="score">0</span></div>
+  <div class="stat">⭐ Level: <span id="level">1</span></div>
+  <div class="stat">⏱️ Time: <span id="time">0</span>s</div>
+ </div>
+ <p id="instruction">Match all the animal pairs!</p>
+ <div id="board"></div>
+ <div id="message">Let's play! 🎉</div>
+ <button class="action" onclick="startGame()">🔄 Restart</button>
+ <button class="action" onclick="toggleSound()" id="soundBtn">🔊 Sound ON</button>
+ <p class="small">Made with ❤️ for kids and families</p>
+</div>
+<script>
+const animals=['🦁','🐘','🐵','🦊','🐼','🐸','🐯','🐰','🐶','🐱','🦄','🐻'];
+let level=1,score=0,time=0,first=null,lock=false,matches=0,sound=true,timer=null,clock=null;
+let audio=null;
+function beep(freq=500,duration=.12){
+ if(!sound)return;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  let osc=audio.createOscillator(),gain=audio.createGain();
+  osc.connect(gain);gain.connect(audio.destination);
+  osc.frequency.value=freq;gain.gain.value=.08;
+  osc.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startGame(){
+ clearInterval(clock);time=0;matches=0;first=null;lock=false;
+ let count=Math.min(2+level,animals.length);
+ let cards=shuffle([...animals.slice(0,count),...animals.slice(0,count)]);
+ document.getElementById('time').textContent=0;
+ document.getElementById('level').textContent=level;
+ document.getElementById('score').textContent=score;
+ document.getElementById('instruction').textContent='Find '+count+' matching pairs!';
+ document.getElementById('message').textContent='Good luck! 🌟';
+ let board=document.getElementById('board');board.innerHTML='';
+ board.style.gridTemplateColumns=count>=5?'repeat(4,1fr)':'repeat(4,1fr)';
+ cards.forEach((animal,i)=>{
+  let b=document.createElement('button');
+  b.className='card';b.textContent='❔';b.dataset.animal=animal;
+  b.setAttribute('aria-label','Hidden animal card');
+  b.onclick=()=>flip(b);
+  board.appendChild(b);
+ });
+ clock=setInterval(()=>{time++;document.getElementById('time').textContent=time},1000);
+}
+function flip(card){
+ if(lock||card.classList.contains('open')||card.classList.contains('matched'))return;
+ card.classList.add('open');card.textContent=card.dataset.animal;beep(600);
+ if(!first){first=card;return}
+ if(first.dataset.animal===card.dataset.animal){
+  first.classList.add('matched');card.classList.add('matched');
+  first=null;matches++;score+=10;
+  document.getElementById('score').textContent=score;
+  document.getElementById('message').textContent='Great match! 🎉';
+  beep(850,.2);
+  if(matches===Math.min(2+level,animals.length)){
+   clearInterval(clock);
+   document.getElementById('message').textContent='Level complete! 🏆';
+   beep(1000,.35);
+   setTimeout(()=>{
+    if(level<10){level++;document.getElementById('message').textContent='Next level unlocked! 🚀';startGame()}
+    else document.getElementById('message').textContent='Amazing! You completed all 10 levels! 🥇';
+   },1300);
+  }
+ }else{
+  lock=true;let old=first;first=null;
+  document.getElementById('message').textContent='Try again! 💪';
+  setTimeout(()=>{old.classList.remove('open');old.textContent='❔';card.classList.remove('open');card.textContent='❔';lock=false},850);
+ }
+}
+function toggleSound(){
+ sound=!sound;
+ document.getElementById('soundBtn').textContent=sound?'🔊 Sound ON':'🔇 Sound OFF';
+ if(sound)beep();
+}
+startGame();
+</script>
+</body>
+</html>
